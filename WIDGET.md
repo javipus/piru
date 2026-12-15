@@ -1,8 +1,18 @@
 # Piru + for Android
 
-This unofficial fork adds a Quick Log home screen widget. [Widget source](https://github.com/javipus/piru/tree/widget) · [Build status](https://github.com/javipus/piru/actions/workflows/widget.yml) · [Signed releases](https://github.com/javipus/piru/releases)
+This unofficial fork adds two Android home screen widgets. [Widget source](https://github.com/javipus/piru/tree/widget) · [Build status](https://github.com/javipus/piru/actions/workflows/widget.yml) · [Signed releases](https://github.com/javipus/piru/releases)
 
-## Install and test
+## Daily checklist
+
+Install the checklist build (android-v1.17.1.1 or later) over the existing Piru + app. Open Piru +, then long-press an empty area of the home screen and choose Widgets → Piru + → Daily checklist. Remove the old shortcut if you no longer want it. The checklist reads the current journal's My Meds list and shows the same time groups and individual as-needed entries. It has no setup fields.
+
+- **One tap saves immediately.** Check the displayed time and group in Piru before using a shortcut for the first time. Piru uses the current time and saved amounts. Within a group, Piru selects remaining meds due within the next hour or overdue. When none qualify, it selects all remaining meds in that group. Completed groups cannot be logged again here. Correct mistakes in the journal.
+- **As needed** shows a count for the journal day. A fresh tap can record another entry until a configured daily limit is reached. A checkmark records what was logged and does not indicate whether another dose is appropriate.
+- **Other** opens Quick Log search. A warning that needs review prevents the widget from saving. Review the details in Piru and use the normal logging flow.
+- **Refresh** follows Piru’s Day Starts At setting. Android may defer background updates. A stale action refreshes the list instead of saving. Check your journal before retrying an uncertain save.
+- **Privacy**. The launcher can see visible labels and times. App Lock and Hide Details suppress the list. Remove the widget if the launcher should never see medication information.
+
+## Original Quick Log shortcut
 
 1. Back up your journal and save the passphrase. Download `Piru-plus.apk` from a completed release. The fork uses `glass.kagerou.piru.widgetfork`, so it installs alongside Piru and starts with its own local storage. Keep the official app until you have verified your data.
 2. Open Piru + once. On the home screen, long-press an empty area, choose Widgets, and add Quick Log from Piru +.
