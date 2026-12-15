@@ -16,6 +16,19 @@ import skip.foundation.ProcessInfo
 
 class AndroidPlatform {
     companion object {
+        var checklistPresent: (() -> Boolean)? = null
+        var checklistOutput: ((String) -> Unit)? = null
+
+        @JvmStatic
+        fun hasChecklist(): Boolean = checklistPresent?.invoke() == true
+
+        @JvmStatic
+        fun publishChecklist(page: String): Boolean {
+            val sink = checklistOutput ?: return false
+            sink(page)
+            return true
+        }
+
         private var timeZoneReceiver: BroadcastReceiver? = null
 
         /// The zone's IANA identifier ("Asia/Shanghai").

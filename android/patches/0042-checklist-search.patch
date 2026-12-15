@@ -1,0 +1,20 @@
+The checklist opens the existing Quick Log dock with its search field focused.
+
+diff --git a/Piru/Views/QuickLog/QuickLogDock.swift b/Piru/Views/QuickLog/QuickLogDock.swift
+--- a/Piru/Views/QuickLog/QuickLogDock.swift
++++ b/Piru/Views/QuickLog/QuickLogDock.swift
+@@ -273,6 +273,14 @@
+ 
+     private var dockContent: some View {
+         dockLayout
++            #if os(Android)
++            .task {
++                if AndroidChecklist.takeSearch() {
++                    searchActive = true
++                    searchFocused = true
++                }
++            }
++            #endif
+             .onChange(of: searchFocused) { handleSearchFocusChanged() }
+             // External exits (staging a result, the browse list's cancel) flip
+             // `searchActive` off — release focus and settle onto the right detent.

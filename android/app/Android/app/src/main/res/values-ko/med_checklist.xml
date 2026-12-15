@@ -1,0 +1,8 @@
+<resources>
+    <string name="med_title">일일 체크리스트</string>
+    <string name="med_other">기타</string>
+    <string name="med_check">Piru에서 기록 확인</string>
+    <string name="med_review">기록하기 전에 Piru에서 상호작용 확인</string>
+    <string name="med_hidden">개인정보 설정으로 숨김</string>
+    <string name="med_changed">목록이 변경되었습니다. 기록 전에 확인하세요.</string>
+</resources>

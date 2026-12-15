@@ -1,0 +1,8 @@
+<resources>
+    <string name="med_title">Список на день</string>
+    <string name="med_other">Другое</string>
+    <string name="med_check">Проверь дневник в Piru</string>
+    <string name="med_review">Перед записью проверь взаимодействия в Piru</string>
+    <string name="med_hidden">Скрыто настройками приватности</string>
+    <string name="med_changed">Список изменился. Проверь его перед записью.</string>
+</resources>

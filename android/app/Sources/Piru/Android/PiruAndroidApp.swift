@@ -18,6 +18,11 @@ import SwiftUI
             JournalRoot()
                 .task {
                     await PiruAndroidLaunch.finishLaunching()
+                    AndroidChecklist.refresh()
+                    for await _ in DoseLogService.shared.changeStream() {
+                        if Task.isCancelled { break }
+                        AndroidChecklist.refresh()
+                    }
                 }
         }
         .modifier(ProblemReportPrompt())
@@ -52,6 +57,7 @@ private struct JournalRoot: View {
         }
         .onChange(of: lock.isLocked) { _, locked in
             if locked { navigator.dismissAll() }
+            AndroidChecklist.refresh()
         }
         .onChange(of: navigator.sheetStack.isEmpty) { _, isEmpty in
             if lock.isLocked, !isEmpty { navigator.dismissAll() }
@@ -78,6 +84,14 @@ private struct JournalRoot: View {
         AndroidPlatform.adoptDeviceTimeZone(identifier)
     }
 
+    /* SKIP @bridge */ public func onChecklist(_ request: String) {
+        Task { @MainActor in await AndroidChecklist.receive(request) }
+    }
+
+    /* SKIP @bridge */ public func onChecklistSearch() {
+        MainActor.assumeIsolated { AndroidChecklist.requestSearch() }
+    }
+
     /* SKIP @bridge */ public func onLaunch() {
         #if DEBUG
             Task.detached(name: "Sync interop vectors") { SyncInteropProbe.runIfAsked() }
@@ -101,6 +115,7 @@ private struct JournalRoot: View {
         guard PiruAndroidLaunch.finishedLaunching else { return }
         MainActor.assumeIsolated {
             try? PiruAndroidLaunch.activeContainer.flush()
+            AndroidChecklist.refresh()
         }
         Task { await AppLaunch.enteredBackground(container: PiruAndroidLaunch.activeContainer) }
     }

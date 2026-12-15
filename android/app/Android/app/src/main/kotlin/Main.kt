@@ -56,6 +56,7 @@ open class AndroidAppMain: Application, androidx.work.Configuration.Provider {
         logger.info("starting app")
         AndroidDiagnostics.install(applicationContext)
         ProcessInfo.launch(applicationContext)
+        MedChecklistWidget.install(applicationContext)
         AppDelegate.shared.onInit()
         AndroidPlatform.watchTimeZone(applicationContext)
     }
@@ -83,6 +84,9 @@ open class MainActivity: AppCompatActivity {
         if (!isTaskRoot) {
             forwardToTaskRoot()
             return
+        }
+        if (savedInstanceState == null && intent.dataString == "piru://quicklog?widgetSearch=1") {
+            AppDelegate.shared.onChecklistSearch()
         }
         logger.info("starting activity")
         UIApplication.launch(this)
@@ -148,6 +152,7 @@ open class MainActivity: AppCompatActivity {
     /// activity recreated after its process was killed before it resumes. onOpenURL handles it
     /// once either way and then clears the intent.
     override fun onNewIntent(intent: Intent) {
+        if (intent.dataString == "piru://quicklog?widgetSearch=1") AppDelegate.shared.onChecklistSearch()
         val routed = AndroidIncomingFiles.route(this, intent)
         super.onNewIntent(routed)
         setIntent(routed)

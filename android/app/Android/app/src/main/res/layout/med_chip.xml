@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/med_chip"
+    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+    android:minHeight="44dp" android:layout_margin="3dp" android:gravity="center"
+    android:paddingHorizontal="7dp" android:paddingVertical="5dp"
+    android:textSize="14sp" android:textStyle="bold" />

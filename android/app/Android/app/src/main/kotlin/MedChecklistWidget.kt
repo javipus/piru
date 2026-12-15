@@ -1,0 +1,160 @@
+package piru.module
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.widget.RemoteViews
+import android.widget.Toast
+import org.json.JSONObject
+import java.util.Calendar
+import java.util.UUID
+
+// This provider is not exported. A launcher can only submit the exact immutable
+// actions supplied by Piru. The Swift side resolves each token against live data.
+class MedChecklistWidget : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            TAP, REFRESH, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE, AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED -> {
+                if (ids(context).isEmpty()) return
+                val token = if (intent.action == TAP) intent.data?.lastPathSegment ?: return else ""
+                val request = UUID.randomUUID().toString()
+                waiting[request] = goAsync()
+                handler.postDelayed({
+                    waiting.remove(request)?.let {
+                        it.finish()
+                        if (token.isNotEmpty()) toast(context, R.string.med_check)
+                    }
+                }, 8500L)
+                PiruAppDelegate.shared.onChecklist(request + "|" + token)
+            }
+            else -> super.onReceive(context, intent)
+        }
+    }
+
+    override fun onDisabled(context: Context) {
+        context.getSystemService(AlarmManager::class.java).cancel(action(context, ""))
+    }
+
+    companion object {
+        private const val TAP = "piru.module.CHECKLIST_TAP"
+        private const val REFRESH = "piru.module.CHECKLIST_REFRESH"
+        private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        private val waiting = mutableMapOf<String, BroadcastReceiver.PendingResult>()
+        private val handler = Handler(Looper.getMainLooper())
+
+        private fun ids(c: Context) = AppWidgetManager.getInstance(c)
+            .getAppWidgetIds(ComponentName(c, MedChecklistWidget::class.java))
+
+        private fun toast(c: Context, text: Int) = Toast.makeText(c, text, Toast.LENGTH_SHORT).show()
+
+        private fun action(c: Context, token: String): PendingIntent {
+            val intent = Intent(c, MedChecklistWidget::class.java)
+                .setAction(if (token.isEmpty()) REFRESH else TAP)
+                .setData(Uri.Builder().scheme("piru-widget").authority("check").appendPath(token).build())
+            return PendingIntent.getBroadcast(c, 0, intent, FLAGS)
+        }
+
+        fun install(c: Context) {
+            AndroidPlatform.checklistPresent = { ids(c).isNotEmpty() }
+            AndroidPlatform.checklistOutput = { payload ->
+                handler.post {
+                    val page = JSONObject(payload)
+                    val request = page.getString("request")
+                    try {
+                        if (ids(c).isNotEmpty()) display(c, page)
+                    } finally {
+                        waiting.remove(request)?.finish()
+                    }
+                }
+            }
+        }
+
+        private fun display(c: Context, page: JSONObject) {
+            val next = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, page.getInt("boundary"))
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 1)
+                set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
+            }
+            c.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+                AlarmManager.RTC, next.timeInMillis, action(c, "")
+            )
+            val manager = AppWidgetManager.getInstance(c)
+            val rows = page.getJSONArray("rows")
+            val notice = when (page.getString("notice")) {
+                "changed" -> R.string.med_changed
+                "review" -> R.string.med_review
+                "locked" -> R.string.med_hidden
+                "open" -> R.string.med_check
+                else -> 0
+            }
+            val search = Intent(Intent.ACTION_VIEW, Uri.parse("piru://quicklog?widgetSearch=1"), c, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val other = PendingIntent.getActivity(c, 0, search, FLAGS)
+            for (id in ids(c)) {
+                val root = RemoteViews(c.packageName, R.layout.med_checklist)
+                root.removeAllViews(R.id.med_rows)
+                val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+                var line: RemoteViews? = null
+                var used = 0
+                fun finishLine() {
+                    line?.let { root.addView(R.id.med_rows, it) }
+                    line = null
+                    used = 0
+                }
+                fun chip(label: String, background: Int, color: Int, tap: PendingIntent?, size: Int) {
+                    if (used + size > width - 8) finishLine()
+                    if (line == null) line = RemoteViews(c.packageName, R.layout.med_line)
+                    val pill = RemoteViews(c.packageName, R.layout.med_chip)
+                    pill.setTextViewText(R.id.med_chip, label)
+                    pill.setTextColor(R.id.med_chip, color)
+                    pill.setInt(R.id.med_chip, "setBackgroundResource", background)
+                    pill.setOnClickPendingIntent(R.id.med_chip, tap)
+                    line!!.addView(R.id.med_line, pill)
+                    used += size
+                }
+                val neutral = 0xFFD8D6DE.toInt()
+                if (notice != 0) {
+                    chip(c.getString(notice), R.drawable.med_other, neutral, other, width)
+                    finishLine()
+                }
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    val done = row.getBoolean("done")
+                    val due = row.getBoolean("due")
+                    val title = row.getString("title")
+                    val time = row.getString("detail")
+                    val icon = when {
+                        done -> "✓ "
+                        row.getBoolean("prn") -> ""
+                        else -> "○ "
+                    }
+                    val label = icon + title + if (time.isEmpty()) "" else "\n$time"
+                    val bg = when {
+                        done -> R.drawable.med_done
+                        due -> R.drawable.med_due
+                        else -> R.drawable.med_pending
+                    }
+                    val color = if (done) 0xFF35E877.toInt() else 0xFFFF668A.toInt()
+                    chip(label, bg, color, if (done) null else action(c, row.getString("token")),
+                        30 + 8 * maxOf(icon.length + title.length, time.length))
+                }
+                val label = "＋ " + c.getString(R.string.med_other)
+                chip(label, R.drawable.med_other, neutral, other, 30 + 8 * label.length)
+                finishLine()
+                manager.updateAppWidget(id, root)
+            }
+        }
+    }
+}

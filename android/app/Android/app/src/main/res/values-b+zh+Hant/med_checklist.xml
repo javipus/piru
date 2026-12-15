@@ -1,0 +1,8 @@
+<resources>
+    <string name="med_title">每日清單</string>
+    <string name="med_other">其他</string>
+    <string name="med_check">請在 Piru 中查看記錄</string>
+    <string name="med_review">記錄前請在 Piru 中查看交互作用</string>
+    <string name="med_hidden">已根據隱私設定隱藏</string>
+    <string name="med_changed">清單已更新，請核對後記錄。</string>
+</resources>

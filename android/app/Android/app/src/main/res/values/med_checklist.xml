@@ -1,0 +1,8 @@
+<resources>
+    <string name="med_title">Daily checklist</string>
+    <string name="med_other">Other</string>
+    <string name="med_check">Check your journal in Piru</string>
+    <string name="med_review">Review interactions in Piru before logging</string>
+    <string name="med_hidden">Hidden by privacy settings</string>
+    <string name="med_changed">List changed. Check before logging.</string>
+</resources>
