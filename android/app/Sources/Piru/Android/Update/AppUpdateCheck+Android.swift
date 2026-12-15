@@ -30,7 +30,7 @@ final class AppUpdateCheck {
     #endif
 
     /// Anonymous: no token, no identifier, nothing about the user or the journal.
-    private nonisolated static let releaseListURL = URL(string: "https://api.github.com/repos/kageroumado/piru/releases?per_page=30")!
+    private nonisolated static let releaseListURL = URL(string: "https://api.github.com/repos/javipus/piru/releases?per_page=30")!
     private static let interval: TimeInterval = 24 * 60 * 60
     private nonisolated static let timeout: TimeInterval = 20
 

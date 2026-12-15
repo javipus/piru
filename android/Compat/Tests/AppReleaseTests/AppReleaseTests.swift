@@ -35,7 +35,7 @@ struct AppVersionTests {
 
 @Suite("AppRelease")
 struct AppReleaseTests {
-    private static let page = "https://github.com/kageroumado/piru/releases/tag/"
+    private static let page = "https://github.com/javipus/piru/releases/tag/"
 
     private func listing(_ tag: String, draft: Bool = false, prerelease: Bool = false) -> AppRelease.Listing {
         AppRelease.Listing(tag: tag, page: Self.page + tag, isDraft: draft, isPrerelease: prerelease)
@@ -86,11 +86,11 @@ struct AppReleaseTests {
     func `Reads GitHub's release list`() throws {
         let json = """
         [
-          {"tag_name": "v1.1", "html_url": "https://github.com/kageroumado/piru/releases/tag/v1.1", "draft": false, "prerelease": false},
-          {"tag_name": "android-v1.1", "html_url": "https://github.com/kageroumado/piru/releases/tag/android-v1.1", "draft": false, "prerelease": false, "assets": [{"name": "Piru-1.1.apk"}]},
-          {"tag_name": "android-v1.0-a3", "html_url": "https://github.com/kageroumado/piru/releases/tag/android-v1.0-a3", "draft": false, "prerelease": true},
+          {"tag_name": "v1.1", "html_url": "https://github.com/javipus/piru/releases/tag/v1.1", "draft": false, "prerelease": false},
+          {"tag_name": "android-v1.1", "html_url": "https://github.com/javipus/piru/releases/tag/android-v1.1", "draft": false, "prerelease": false, "assets": [{"name": "Piru-1.1.apk"}]},
+          {"tag_name": "android-v1.0-a3", "html_url": "https://github.com/javipus/piru/releases/tag/android-v1.0-a3", "draft": false, "prerelease": true},
           {"tag_name": 12, "html_url": null, "draft": "no", "prerelease": false},
-          {"tag_name": "db", "html_url": "https://github.com/kageroumado/piru/releases/tag/db", "draft": false, "prerelease": false}
+          {"tag_name": "db", "html_url": "https://github.com/javipus/piru/releases/tag/db", "draft": false, "prerelease": false}
         ]
         """
         let newest = try #require(AppRelease.newest(inReleaseList: Data(json.utf8)))

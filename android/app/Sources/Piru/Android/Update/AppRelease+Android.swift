@@ -50,7 +50,7 @@ nonisolated struct AppVersion: Comparable, Sendable, CustomStringConvertible {
 /// on the repository's releases.
 nonisolated struct AppRelease: Equatable, Sendable {
     static let tagPrefix = "android-v"
-    static let pagePrefix = "https://github.com/kageroumado/piru/releases/"
+    static let pagePrefix = "https://github.com/javipus/piru/releases/"
 
     let version: AppVersion
     let tag: String
