@@ -1,3 +1,5 @@
+> **Unofficial Android widget fork.** See the [Piru + installation and update guide](WIDGET.md) for the widget build. The download buttons below are for official Piru releases.
+
 # Piru
 
 Piru puts doses, timestamped notes and estimated drug-level curves on one timeline. Its offline substance reference shows where each field comes from and lets you choose which sources take priority.
