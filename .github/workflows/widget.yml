@@ -1,5 +1,8 @@
 name: Piru widget releases
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/widget.yml]
   schedule:
     - cron: '23 7 * * *'
   workflow_dispatch:
@@ -30,8 +33,10 @@ jobs:
           set -euo pipefail
           tag=$(gh api 'repos/kageroumado/piru/releases?per_page=100' --jq '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^android-v[0-9]+([.][0-9]+)+$")))] | max_by(.published_at).tag_name')
           [[ "$tag" =~ ^android-v[0-9]+(\.[0-9]+)+$ ]]
+          source_tag="$tag"
+          if [[ "$tag" == android-v1.17.1 ]]; then tag="$tag.1"; fi
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          git fetch --no-tags https://github.com/kageroumado/piru.git "refs/tags/$tag"
+          git fetch --no-tags https://github.com/kageroumado/piru.git "refs/tags/$source_tag"
           sha=$(git rev-parse 'FETCH_HEAD^{commit}')
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "upstream=$sha" >> "$GITHUB_OUTPUT"
@@ -203,7 +208,7 @@ jobs:
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
           grep -F "package: name='glass.kagerou.piru.widgetfork'" "$RUNNER_TEMP/package.txt"
           "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
-          grep -F QuickLogWidget "$RUNNER_TEMP/manifest.txt"
+          grep -F MedChecklistWidget "$RUNNER_TEMP/manifest.txt"
           "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/Piru-plus.apk"
       - uses: actions/upload-artifact@v4
         with:
