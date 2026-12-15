@@ -1,0 +1,253 @@
+name: Piru widget releases
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency: widget-release
+
+jobs:
+  prepare:
+    if: github.repository == 'javipus/piru' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      base: ${{ steps.plan.outputs.base }}
+      upstream: ${{ steps.plan.outputs.upstream }}
+      tree: ${{ steps.plan.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: widget
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api 'repos/kageroumado/piru/releases?per_page=100' --jq '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^android-v[0-9]+([.][0-9]+)+$")))] | max_by(.published_at).tag_name')
+          [[ "$tag" =~ ^android-v[0-9]+(\.[0-9]+)+$ ]]
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          git fetch --no-tags https://github.com/kageroumado/piru.git "refs/tags/$tag"
+          sha=$(git rev-parse 'FETCH_HEAD^{commit}')
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "upstream=$sha" >> "$GITHUB_OUTPUT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-ff --no-commit "$sha"
+          # Never bring new executable workflows onto a branch with access to secrets.
+          git diff --cached --exit-code HEAD -- .github/workflows
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: prepare
+    if: needs.prepare.outputs.tag != ''
+    runs-on: macos-latest
+    timeout-minutes: 300
+    env:
+      # The stage, the toolchain and the build products live beside the checkout, not in
+      # it: the Swift build writes far more than a checkout's share of the disk.
+      PIRU_ANDROID: ${{ github.workspace }}/../piru-android
+      # env.sh's defaults, named here so the steps below can reach the stage.
+      PIRU_ANDROID_STAGE: ${{ github.workspace }}/../piru-android/stage
+      PIRU_ANDROID_BUILD: ${{ github.workspace }}/../piru-android/build
+      # The runner image preinstalls an NDK 27 and points ANDROID_HOME at its own SDK.
+      # The build needs NDK r30 and the SDK this job fills in.
+      ANDROID_HOME: ${{ github.workspace }}/../piru-android/android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/../piru-android/android-sdk
+      ANDROID_NDK_HOME: ${{ github.workspace }}/../piru-android/android-ndk-r30
+      # The skip CLI looks for the Swift Android SDK in SWIFT_SDK_HOME, not where
+      # setup.sh installs it.
+      SWIFT_SDK_HOME: ${{ github.workspace }}/../piru-android/swift-sdks
+      # And for the toolchain in SWIFT_TOOLCHAIN_DIR, which has to be the folder that
+      # holds it: the CLI lists that folder's children.
+      SWIFT_TOOLCHAIN_DIR: ${{ github.workspace }}/../piru-android/toolchains
+    steps:
+      - name: Check out the tree
+        uses: actions/checkout@v4
+        with:
+          # The substance database is fetched by pipeline/fetch-db.sh, which asks git
+          # for the root of the tree, so the history has to be there.
+          ref: ${{ needs.prepare.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reproduce the checked merge
+        run: |
+          git fetch --no-tags https://github.com/kageroumado/piru.git "${{ needs.prepare.outputs.upstream }}"
+          git -c user.name=CI -c user.email=ci@example.org merge --no-ff --no-commit FETCH_HEAD
+          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
+
+      - name: JDK 21
+        run: |
+          brew install openjdk@21
+          echo "JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home" >> "$GITHUB_ENV"
+
+      - name: Host tools
+        run: |
+          brew install librsvg trash
+          # Gradle 9.4.1, the version the Android plugin 9.2 asks for; brew's current
+          # Gradle may be past what it accepts.
+          curl -fsSL -o "$RUNNER_TEMP/gradle.zip" \
+            "https://services.gradle.org/distributions/gradle-9.4.1-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      # setup.sh checks the CLI's version against the vendored skip/skipstone tag, so the
+      # CLI has to be that tag and not whatever brew serves today. skiptools publishes
+      # the CLI as a release binary.
+      - name: skip CLI 1.9.13
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/skip-macos.zip" \
+            "https://github.com/skiptools/skip/releases/download/1.9.13/skip-macos.zip"
+          mkdir -p "$RUNNER_TEMP/skip-cli"
+          unzip -q "$RUNNER_TEMP/skip-macos.zip" -d "$RUNNER_TEMP/skip-cli"
+          SKIP_BIN=$(find "$RUNNER_TEMP/skip-cli" -type f -name skip | head -1)
+          if [ -z "$SKIP_BIN" ]; then
+            echo "no skip binary in the archive:"; find "$RUNNER_TEMP/skip-cli" -maxdepth 3; exit 1
+          fi
+          sudo install -m 755 "$SKIP_BIN" /usr/local/bin/skip
+          skip version
+
+      # setup.sh resolves its own directory from $0, and it changes directory before it
+      # does, so it has to be called by its absolute path.
+      - name: Android toolchain
+        run: "$GITHUB_WORKSPACE/android/tools/setup.sh"
+
+      # swift build looks for the installed SDK bundle in SwiftPM's own search paths,
+      # and setup.sh installs it where the skip CLI looks, which is not one of them.
+      # The bundle is the same directory either way, so it is linked into both.
+      - name: The Swift Android SDK where swift build looks for it
+        run: |
+          BUNDLE="$PIRU_ANDROID/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle"
+          test -d "$BUNDLE"
+          mkdir -p "$HOME/Library/org.swift.swiftpm/swift-sdks"
+          ln -sfn "$BUNDLE" \
+            "$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle"
+          mkdir -p "$PIRU_ANDROID/toolchains/swift-6.4.0-RELEASE.xctoolchain/swift-sdks"
+          ln -sfn "$BUNDLE" \
+            "$PIRU_ANDROID/toolchains/swift-6.4.0-RELEASE.xctoolchain/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle"
+
+      # The toolchain's downloads are kept, not its unpacked copies: the Swift build and
+      # the Gradle build need the space more than the archives do. The emulator stays:
+      # the skip CLI checks for it in ANDROID_HOME before it builds.
+      - name: Free disk
+        run: |
+          rm -rf "$PIRU_ANDROID/downloads/swift.pkg" \
+                 "$PIRU_ANDROID/downloads/android.artifactbundle.tar.gz" \
+                 "$PIRU_ANDROID/downloads/ndk.zip"
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Substance database
+        run: pipeline/fetch-db.sh
+
+      # staging clones six vendored repositories, and a runner's network drops one of
+      # them often enough to fail the whole build on a clone that would work a minute
+      # later. The cache keeps whatever did clone, so a retry is quick.
+      - name: Build the Android bridge
+        run: |
+          for attempt in 1 2 3; do
+            echo "=== build attempt $attempt ==="
+            if android/tools/build-app.sh; then exit 0; fi
+            echo "=== attempt $attempt failed ==="
+            sleep 20
+          done
+          exit 1
+        env:
+          PIRU_CONFIG: release
+
+      # build-app.sh writes the compiler's output to a file, so a failure says nothing
+      # without it.
+      - name: Build logs
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/build-logs"
+          cp "$PIRU_ANDROID/build/"*.log "$GITHUB_WORKSPACE/build-logs/" 2>/dev/null || true
+          echo "=== app.log ==="
+          tail -c 80000 "$GITHUB_WORKSPACE/build-logs/app.log" 2>/dev/null || echo "no app.log"
+          echo "=== transpile.log ==="
+          tail -c 30000 "$GITHUB_WORKSPACE/build-logs/transpile.log" 2>/dev/null || echo "no transpile.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-logs
+          path: build-logs
+          if-no-files-found: ignore
+
+      # The Kotlin compile of this module does not fit in a daemon heap next to the
+      # Gradle one: it wants the whole machine. So the compiler runs inside the Gradle
+      # daemon, which then owns the memory alone.
+      - name: Package the APK
+        run: |
+          sed -i '' -e 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx11g/' \
+                     -e 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx11g/' \
+            "$PIRU_ANDROID_STAGE/Android/gradle.properties" || true
+          printf '\nkotlin.compiler.execution.strategy=in-process\n' \
+            >> "$PIRU_ANDROID_STAGE/Android/gradle.properties"
+          android/tools/package-apk.sh
+        env:
+          PIRU_CONFIG: release
+          PIRU_UNSIGNED: 1
+
+      - name: Check fork identity and align APK
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk="$PIRU_ANDROID_STAGE/.build/Android/app/outputs/apk/release/app-release-unsigned.apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
+          grep -F "package: name='glass.kagerou.piru.widgetfork'" "$RUNNER_TEMP/package.txt"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
+          grep -F QuickLogWidget "$RUNNER_TEMP/manifest.txt"
+          "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/Piru-plus.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aligned-apk
+          path: ${{ runner.temp }}/Piru-plus.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: aligned-apk
+          path: ${{ runner.temp }}/apk
+      - name: Sign without executing code from the merged branch
+        env:
+          KEY: ${{ secrets.PIRU_WIDGET_P12 }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          trap 'rm -f piru.p12' EXIT
+          printf '%s' "$KEY" | base64 -d > piru.p12
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks piru.p12 --ks-type PKCS12 --ks-pass pass:widget --ks-key-alias piru --out Piru-plus.apk apk/Piru-plus.apk
+          "$signer" verify --verbose --print-certs Piru-plus.apk
+          sha256sum Piru-plus.apk > Piru-plus.apk.sha256
+      - name: Advance widget and publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/kageroumado/piru.git "${{ needs.prepare.outputs.upstream }}"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' merge --no-ff -m "Merge $TAG into widget" FETCH_HEAD
+          test "$(git rev-parse HEAD^{tree})" = "${{ needs.prepare.outputs.tree }}"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/widget
+          gh release create "$TAG" --target "$(git rev-parse HEAD)" --title "Piru + ($TAG)" --notes "Unofficial ARM64 widget build. Install alongside Piru. Back up your journal before migration. Source revision $(git rev-parse HEAD)." "$RUNNER_TEMP/Piru-plus.apk" "$RUNNER_TEMP/Piru-plus.apk.sha256"
