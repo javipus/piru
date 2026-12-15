@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_log">빠른 기록</string>
+    <string name="widget_routine">루틴</string>
+    <string name="widget_substance">물질</string>
+    <string name="widget_name">정확한 이름 (선택)</string>
+    <string name="widget_label">공개 표시 이름 (선택)</string>
+</resources>

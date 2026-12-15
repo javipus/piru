@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_log">Registro rápido</string>
+    <string name="widget_routine">Rotina</string>
+    <string name="widget_substance">Substância</string>
+    <string name="widget_name">Nome exato (opcional)</string>
+    <string name="widget_label">Rótulo público (opcional)</string>
+</resources>

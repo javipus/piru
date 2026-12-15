@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp" android:minHeight="48dp"
+    android:targetCellWidth="2" android:targetCellHeight="1"
+    android:resizeMode="horizontal" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/quick_log_widget"
+    android:configure="piru.module.QuickLogConfiguration"
+    android:widgetFeatures="reconfigurable" android:widgetCategory="home_screen" />

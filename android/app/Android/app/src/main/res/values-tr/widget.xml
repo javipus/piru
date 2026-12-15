@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_log">Hızlı kayıt</string>
+    <string name="widget_routine">Rutin</string>
+    <string name="widget_substance">Madde</string>
+    <string name="widget_name">Tam ad (isteğe bağlı)</string>
+    <string name="widget_label">Görünür etiket (isteğe bağlı)</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_log">快速記錄</string>
+    <string name="widget_routine">慣例</string>
+    <string name="widget_substance">物質</string>
+    <string name="widget_name">完整名稱（選填）</string>
+    <string name="widget_label">公開標籤（選填）</string>
+</resources>

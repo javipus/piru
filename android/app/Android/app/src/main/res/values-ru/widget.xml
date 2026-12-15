@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_log">Быстрая запись</string>
+    <string name="widget_routine">Схема</string>
+    <string name="widget_substance">Вещество</string>
+    <string name="widget_name">Точное название (необязательно)</string>
+    <string name="widget_label">Открытая подпись (необязательно)</string>
+</resources>

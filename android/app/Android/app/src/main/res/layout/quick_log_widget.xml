@@ -1,0 +1,6 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_log_button" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:gravity="center" android:padding="6dp"
+    android:background="@drawable/quick_log_background" android:textColor="#FFD5E5"
+    android:textSize="16sp" android:textStyle="bold" android:maxLines="2"
+    android:ellipsize="end" android:text="@string/widget_log" />
