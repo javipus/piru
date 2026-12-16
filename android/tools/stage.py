@@ -288,7 +288,7 @@ def project_versions():
     marketing = re.search(r"MARKETING_VERSION = ([\d.]+);", pbxproj).group(1)
     build = re.search(r"CURRENT_PROJECT_VERSION = (\d+);", pbxproj).group(1)
     # Reserve two decimal digits for widget updates between upstream releases.
-    return marketing, str(int(build) * 100 + 1)
+    return marketing, str(int(build) * 100 + 2)
 
 
 def stage_resources(tree: Path):
