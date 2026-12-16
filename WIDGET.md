@@ -4,7 +4,9 @@ This unofficial fork adds two Android home screen widgets. [Widget source](https
 
 ## Daily checklist
 
-Install the checklist build (android-v1.17.1.1 or later) over the existing Piru + app. Open Piru +, then long-press an empty area of the home screen and choose Widgets → Piru + → Daily checklist. Remove the old shortcut if you no longer want it. The checklist reads the current journal's My Meds list and shows the same time groups and individual as-needed entries. It has no setup fields.
+Install the checklist build (android-v1.17.1.2 or later) over the existing Piru + app. Open Piru +, then long-press an empty area of the home screen and choose Widgets → Piru + → Daily checklist. Remove the old shortcut if you no longer want it. The checklist reads the current journal's My Meds list and shows the same time groups and individual as-needed entries. If the launcher still shows an error after updating, remove the broken widget and add Daily checklist again. There are no setup fields.
+
+When the list needs more space, tap the page number to cycle through the rows or resize the widget. Changing pages never logs anything. Other stays visible on every page.
 
 - **One tap saves immediately.** Check the displayed time and group in Piru before using a shortcut for the first time. Piru uses the current time and saved amounts. Within a group, Piru selects remaining meds due within the next hour or overdue. When none qualify, it selects all remaining meds in that group. Completed groups cannot be logged again here. Correct mistakes in the journal.
 - **As needed** shows a count for the journal day. A fresh tap can record another entry until a configured daily limit is reached. A checkmark records what was logged and does not indicate whether another dose is appropriate.

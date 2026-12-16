@@ -34,7 +34,7 @@ jobs:
           tag=$(gh api 'repos/kageroumado/piru/releases?per_page=100' --jq '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^android-v[0-9]+([.][0-9]+)+$")))] | max_by(.published_at).tag_name')
           [[ "$tag" =~ ^android-v[0-9]+(\.[0-9]+)+$ ]]
           source_tag="$tag"
-          if [[ "$tag" == android-v1.17.1 ]]; then tag="$tag.1"; fi
+          if [[ "$tag" == android-v1.17.1 ]]; then tag="$tag.2"; fi
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
           git fetch --no-tags https://github.com/kageroumado/piru.git "refs/tags/$source_tag"
           sha=$(git rev-parse 'FETCH_HEAD^{commit}')
@@ -47,6 +47,22 @@ jobs:
           git diff --cached --exit-code HEAD -- .github/workflows
           echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Check that the launcher can inflate the checklist layouts
+        if: steps.plan.outputs.tag != ''
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          # RemoteViews accepts only a subset of Android views. Check the layouts
+          # in the merged source before requesting a macOS runner.
+          res = Path("android/app/Android/app/src/main/res/layout")
+          for name in ("med_checklist", "med_line", "med_chip"):
+              path = res / (name + ".xml")
+              for view in ElementTree.parse(path).iter():
+                  if view.tag not in {"LinearLayout", "TextView"}:
+                      raise SystemExit(f"{path}: review RemoteViews support for {view.tag}")
+          PY
 
   apk:
     needs: prepare
