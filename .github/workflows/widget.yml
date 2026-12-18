@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
+      source_tag: ${{ steps.plan.outputs.source_tag }}
       base: ${{ steps.plan.outputs.base }}
       upstream: ${{ steps.plan.outputs.upstream }}
       tree: ${{ steps.plan.outputs.tree }}
@@ -47,6 +48,7 @@ jobs:
           git diff --cached --exit-code HEAD -- .github/workflows
           echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "source_tag=$source_tag" >> "$GITHUB_OUTPUT"
       - name: Check that the launcher can inflate the checklist layouts
         if: steps.plan.outputs.tag != ''
         run: |
@@ -166,7 +168,45 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
 
       - name: Substance database
-        run: pipeline/fetch-db.sh
+        id: catalog
+        run: |
+          if ! pipeline/fetch-db.sh; then
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The rolling db release may already target the next app version.
+      # Only the catalog matching the checked source manifest can be installed.
+      - name: Recover the pinned catalog from the upstream Android release
+        if: steps.catalog.outputs.fallback == 'true'
+        env:
+          SOURCE_TAG: ${{ needs.prepare.outputs.source_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download "$SOURCE_TAG" -R kageroumado/piru --pattern '*.apk' --dir "$tmp"
+          unset GH_TOKEN
+          python3 -I - "$tmp" <<'PY'
+          import hashlib, json, sys, zipfile
+          from pathlib import Path
+
+          tmp = Path(sys.argv[1])
+          manifest = json.loads(Path("Piru/Data/manifest.json").read_text())
+          for apk in tmp.glob("*.apk"):
+              with zipfile.ZipFile(apk) as archive:
+                  for entry in archive.infolist():
+                      if Path(entry.filename).name != "piru-substances.sqlite":
+                          continue
+                      if entry.file_size != manifest["sqlite_size_bytes"]:
+                          continue
+                      data = archive.read(entry)
+                      if hashlib.sha256(data).hexdigest() == manifest["sqlite_sha256"]:
+                          (tmp / "catalog.sqlite").write_bytes(data)
+                          sys.exit(0)
+          sys.exit("No catalog in the tagged APK matches the source manifest")
+          PY
+          PIRU_DB_URL="file://$tmp/catalog.sqlite" pipeline/fetch-db.sh --force
 
       # staging clones six vendored repositories, and a runner's network drops one of
       # them often enough to fail the whole build on a clone that would work a minute
