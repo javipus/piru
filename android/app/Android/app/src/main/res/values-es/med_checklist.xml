@@ -1,8 +1,7 @@
 <resources>
     <string name="med_title">Lista diaria</string>
     <string name="med_other">Otro</string>
-    <string name="med_check">Comprueba tu diario en Piru</string>
-    <string name="med_review">Revisa las interacciones en Piru antes de registrar</string>
+    <string name="med_unavailable">Estado desconocido · Actualizar</string>
     <string name="med_hidden">Oculto por privacidad</string>
     <string name="med_changed">La lista cambió. Revísala antes de registrar.</string>
 </resources>

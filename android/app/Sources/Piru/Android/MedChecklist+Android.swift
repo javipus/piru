@@ -43,7 +43,7 @@ enum AndroidChecklist {
         let parts = input.components(separatedBy: "|")
         guard parts.count == 2 else { return }
         guard case .success = AndroidResources.copiedURL(for: AndroidResources.catalogFile) else {
-            send([], "open", parts[0])
+            send([], "unavailable", parts[0])
             return
         }
         await PiruAndroidLaunch.finishLaunching()
@@ -108,12 +108,8 @@ enum AndroidChecklist {
                       zip(targets, slots).allSatisfy({ $0.0.reminderTimesMinutes.isEmpty || $0.0.isAsNeeded || $0.1 != nil }),
                       Date.now.timeIntervalSince(now) < 8,
                       calendar.journalDay(for: .now, boundaryHour: boundary) == day
-                else { send([], "open", request); return }
-                let warnings = InteractionChecker.checkBatch(targets.map(\.substance), against: InteractionChecker.activeEntries(from: recent))
-                guard warnings.admitted(.notable).isEmpty else {
-                    send([], "review", request)
-                    return
-                }
+                else { send([], "unavailable", request); return }
+                // A checklist tap records a saved routine. Interactive review belongs to Quick Log.
                 let colors = try context.fetch(FetchDescriptor<SubstanceColor>())
                 var batch: [(entry: DoseEntry, substance: Substance?)] = []
                 for (item, minutes) in zip(targets, slots) {
@@ -130,7 +126,7 @@ enum AndroidChecklist {
             }
             send(rows, tap.isEmpty ? "" : "changed", request)
         } catch {
-            send([], "open", request)
+            send([], "unavailable", request)
         }
     }
 

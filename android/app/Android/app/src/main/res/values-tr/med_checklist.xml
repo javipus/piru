@@ -1,8 +1,7 @@
 <resources>
     <string name="med_title">Günlük liste</string>
     <string name="med_other">Diğer</string>
-    <string name="med_check">Piru günlüğünü kontrol et</string>
-    <string name="med_review">Kaydetmeden önce Piru üzerinden etkileşimleri kontrol et</string>
+    <string name="med_unavailable">Durum bilinmiyor · Yenile</string>
     <string name="med_hidden">Gizlilik ayarlarıyla gizlendi</string>
     <string name="med_changed">Liste değişti. Kaydetmeden önce kontrol et.</string>
 </resources>

@@ -12,7 +12,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.RemoteViews
-import android.widget.Toast
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 import java.util.UUID
@@ -35,9 +35,15 @@ class MedChecklistWidget : AppWidgetProvider() {
                 val request = UUID.randomUUID().toString()
                 waiting[request] = goAsync()
                 handler.postDelayed({
-                    waiting.remove(request)?.let {
-                        it.finish()
-                        if (token.isNotEmpty()) toast(context, R.string.med_check)
+                    waiting.remove(request)?.let { pending ->
+                        try {
+                            if (token.isNotEmpty()) {
+                                // An unconfirmed write must not offer a blind retry.
+                                updateViews(context, JSONObject().put("rows", JSONArray()).put("notice", "unavailable"))
+                            }
+                        } finally {
+                            pending.finish()
+                        }
                     }
                 }, 8500L)
                 PiruAppDelegate.shared.onChecklist(request + "|" + token)
@@ -65,8 +71,6 @@ class MedChecklistWidget : AppWidgetProvider() {
 
         private fun ids(c: Context) = AppWidgetManager.getInstance(c)
             .getAppWidgetIds(ComponentName(c, MedChecklistWidget::class.java))
-
-        private fun toast(c: Context, text: Int) = Toast.makeText(c, text, Toast.LENGTH_SHORT).show()
 
         private fun action(c: Context, token: String): PendingIntent {
             val intent = Intent(c, MedChecklistWidget::class.java)
@@ -110,6 +114,10 @@ class MedChecklistWidget : AppWidgetProvider() {
             c.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
                 AlarmManager.RTC, next.timeInMillis, action(c, "")
             )
+            updateViews(c, page)
+        }
+
+        private fun updateViews(c: Context, page: JSONObject) {
             val manager = AppWidgetManager.getInstance(c)
             for (id in ids(c)) {
                 val options = manager.getAppWidgetOptions(id)
@@ -125,9 +133,8 @@ class MedChecklistWidget : AppWidgetProvider() {
             val rows = page.getJSONArray("rows")
             val notice = when (page.getString("notice")) {
                 "changed" -> R.string.med_changed
-                "review" -> R.string.med_review
                 "locked" -> R.string.med_hidden
-                "open" -> R.string.med_check
+                "unavailable" -> R.string.med_unavailable
                 else -> 0
             }
             val search = Intent(Intent.ACTION_VIEW, Uri.parse("piru://quicklog?widgetSearch=1"), c, MainActivity::class.java)
@@ -151,7 +158,7 @@ class MedChecklistWidget : AppWidgetProvider() {
             }
             val neutral = 0xFFD8D6DE.toInt()
             if (notice != 0) {
-                chip(c.getString(notice), R.drawable.med_other, neutral, other, width)
+                chip(c.getString(notice), R.drawable.med_other, neutral, action(c, ""), width)
             }
             for (i in 0 until rows.length()) {
                 val row = rows.getJSONObject(i)
