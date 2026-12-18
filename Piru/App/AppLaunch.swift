@@ -277,6 +277,9 @@ enum AppLaunch {
         // One-time: break up sessions spanning a day or more into the
         // sessions their rest gaps make.
         SessionService.repairOverlongSessions(in: container.mainContext)
+        // Sessions someone was marked in before marking gave them a shared
+        // experience: without one, the other person's session never shows.
+        SessionAudience.giveMarkedSessionsExperiences(in: container.mainContext)
         // Give every pre-notes summary its place on the session
         // timeline (additive; idempotent). Gated: its walk over every
         // session with a summary only finds new work after a restore
@@ -497,7 +500,10 @@ enum AppLaunch {
         else { return false }
         let stateDirectory = directory.containerURL.appending(path: "Sync")
         return await DatabaseSuspension.withResumed {
-            await SyncCoordinator.shared.runBackgroundPushPass(
+            // A launch into the background runs no launch passes, and a merge resolves substances
+            // (the active session's recovery among them) against the catalog.
+            await SubstanceStore.shared.ensureAllLoaded()
+            return await SyncCoordinator.shared.runBackgroundPushPass(
                 container: journal, eligible: true, stateDirectory: stateDirectory,
             )
         }

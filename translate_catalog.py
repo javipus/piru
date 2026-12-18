@@ -10601,6 +10601,29 @@ T = {
         "限时加入的成员会在时间到后自行离开此场次。",
         "限時加入的成員會在時間到後自行離開此場次。",
     ),
+    # Sharing: who a session is with, from the log sheet
+    "With": ("和", "和"),
+    "Who's With You": ("谁和你在一起", "誰和你在一起"),
+    "Ask About Sessions Together": ("询问是否一起的场次", "詢問是否一起的場次"),
+    "When someone logged around the same time as your current session, and nearby if you both logged a place, the Journal asks whether you were together.": (
+        "有人在你当前场次的同一时间前后记录，且你们都记录了地点时地点相近，日记就会问你们是否在一起。",
+        "有人在你目前場次的同一時間前後記錄，且你們都記錄了地點時地點相近，日記就會問你們是否在一起。",
+    ),
+    # Sharing: who a session was with
+    "Is your current session with %@?": (
+        "你当前的场次是和%@一起吗？",
+        "你目前的場次是和%@一起嗎？",
+    ),
+    "Yes": ("是", "是"),
+    "No": ("否", "否"),
+    "What they logged around this time shows on the session's graph.": (
+        "对方在这段时间前后记录的内容会显示在此场次的图表上。",
+        "對方在這段時間前後記錄的內容會顯示在此場次的圖表上。",
+    ),
+    "What they logged around this time shows on the session's graph. Someone added for a set time leaves this session by itself when the time is up.": (
+        "对方在这段时间前后记录的内容会显示在此场次的图表上。限时加入的成员会在时间到后自行离开此场次。",
+        "對方在這段時間前後記錄的內容會顯示在此場次的圖表上。限時加入的成員會在時間到後自行離開此場次。",
+    ),
     # Sharing: everyone on the session graph
     "Show Everyone on Graph": ("在图表上显示所有人", "在圖表上顯示所有人"),
     "Shows or hides their curves on the graph": (
@@ -13155,6 +13178,23 @@ if __name__ == "__main__":
         {
             "Show Everyone on Graph",
             "Shows or hides their curves on the graph",
+        }
+    )
+    NEW_KEYS.update(
+        {
+            "Is your current session with %@?",
+            "Yes",
+            "No",
+            "What they logged around this time shows on the session's graph.",
+            "What they logged around this time shows on the session's graph. Someone added for a set time leaves this session by itself when the time is up.",
+        }
+    )
+    NEW_KEYS.update(
+        {
+            "With",
+            "Who's With You",
+            "Ask About Sessions Together",
+            "When someone logged around the same time as your current session, and nearby if you both logged a place, the Journal asks whether you were together.",
         }
     )
     print("--- Piru main app catalog ---")

@@ -4581,6 +4581,11 @@ RU = {
     # Sharing: everyone on the session graph
     "Show Everyone on Graph": "Показывать всех на графике",
     "Shows or hides their curves on the graph": "Показывает или скрывает кривые этого человека на графике",
+    "Is your current session with %@?": "Текущая сессия — с %@?",
+    "Yes": "Да",
+    "No": "Нет",
+    "What they logged around this time shows on the session's graph.": "То, что этот человек записал в это время, показывается на графике сессии.",
+    "What they logged around this time shows on the session's graph. Someone added for a set time leaves this session by itself when the time is up.": "То, что этот человек записал в это время, показывается на графике сессии. Тот, кто добавлен на заданное время, сам выходит из этой сессии, когда время истекает.",
 }
 
 
@@ -4669,4 +4674,9 @@ RU_PLURALS: dict[str, tuple[str, str, str]] = {
         "Журнал остаётся одинаковым на этом устройстве и ещё на %lld твоих устройствах.",
         "Журнал остаётся одинаковым на этом устройстве и ещё на %lld твоих устройствах.",
     ),
+    # Sharing: who a session is with, from the log sheet
+    "With": "С кем",
+    "Who's With You": "Кто с тобой",
+    "Ask About Sessions Together": "Спрашивать о совместных сессиях",
+    "When someone logged around the same time as your current session, and nearby if you both logged a place, the Journal asks whether you were together.": "Когда кто-то сделал запись примерно в то же время, что и твоя текущая сессия, и неподалёку, если вы оба указали место, Журнал спрашивает, были ли вы вместе.",
 }
